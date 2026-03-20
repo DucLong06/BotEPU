@@ -1,0 +1,22 @@
+services:
+  bot:
+    build: .
+    container_name: botepu
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - bot-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from src.config import TELEGRAM_BOT_TOKEN; print('ok')"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  bot-data:

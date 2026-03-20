@@ -1,0 +1,7 @@
+python-telegram-bot[job-queue]==22.6
+requests==2.32.3
+beautifulsoup4==4.13.3
+python-dotenv==1.1.0
+pycryptodome==3.21.0
+pytesseract==0.3.13
+Pillow==11.1.0
