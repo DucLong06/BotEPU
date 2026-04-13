@@ -255,13 +255,17 @@ class EPUPortalScraper:
                 day_dates.append((day_name, date_str))
 
             # Parse each session row
+            # Session label is in <th> (e.g. SÁNG/CHIỀU/TỐI), 7 data columns are <td>
             for row in rows[1:]:
-                cells = row.find_all("td")
-                if not cells:
+                th = row.find("th")
+                session = th.get_text(strip=True) if th else ""
+                data_cells = row.find_all("td")
+                if not data_cells:
                     continue
-                session = cells[0].get_text(strip=True)  # SÁNG/CHIỀU/TỐI
 
-                for col_idx, cell in enumerate(cells[1:]):
+                for col_idx, cell in enumerate(data_cells):
+                    if col_idx >= len(day_dates):
+                        break
                     text = cell.get_text(strip=True)
                     if not text:
                         continue
