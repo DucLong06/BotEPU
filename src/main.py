@@ -1,18 +1,55 @@
 """BotEPU entry point — init database, start bot with auto-restart on crash."""
 
 import logging
+import os
+import signal
 import sys
 import time
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from src.bot import create_bot
 from src.database import init_db
 
-logging.basicConfig(
-    format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
-    level=logging.INFO,
-    handlers=[logging.StreamHandler(sys.stdout)],
+LOG_DIR = Path(os.environ.get("BOT_LOG_DIR", "/app/data/logs"))
+try:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+except PermissionError:
+    LOG_DIR = Path("./logs")
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+_LOG_FORMAT = "%(asctime)s [%(name)s] %(levelname)s: %(message)s"
+_file_handler = RotatingFileHandler(
+    LOG_DIR / "bot.log",
+    maxBytes=5 * 1024 * 1024,
+    backupCount=5,
+    encoding="utf-8",
 )
+_file_handler.setFormatter(logging.Formatter(_LOG_FORMAT))
+
+logging.basicConfig(
+    format=_LOG_FORMAT,
+    level=logging.INFO,
+    handlers=[logging.StreamHandler(sys.stdout), _file_handler],
+)
+
+# Reduce noise — apscheduler cleanup spam evicts crash evidence from rotation
+logging.getLogger("apscheduler.executors.default").setLevel(logging.WARNING)
+logging.getLogger("apscheduler.scheduler").setLevel(logging.WARNING)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("telegram.ext").setLevel(logging.WARNING)
+
 logger = logging.getLogger(__name__)
+
+
+def _signal_handler(signum: int, _frame: object) -> None:
+    # Graceful shutdown trace — distinguishes SIGTERM/SIGINT from SIGKILL/OOM
+    logger.warning("Received signal %s — shutting down", signal.Signals(signum).name)
+    sys.exit(0)
+
+
+signal.signal(signal.SIGTERM, _signal_handler)
+signal.signal(signal.SIGINT, _signal_handler)
 
 # Retry config for connection failures
 MAX_RETRIES = 0       # 0 = unlimited retries

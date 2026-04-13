@@ -17,6 +17,8 @@ RUN useradd -m -r botuser && mkdir -p /app/data && chown botuser:botuser /app/da
 
 WORKDIR /app
 COPY src/ src/
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh && chown botuser:botuser /app/entrypoint.sh
 
 USER botuser
 
@@ -26,4 +28,4 @@ VOLUME ["/app/data"]
 HEALTHCHECK --interval=60s --timeout=10s --retries=3 --start-period=30s \
     CMD python -c "from src.config import TELEGRAM_BOT_TOKEN; print('ok')" || exit 1
 
-CMD ["python", "-u", "-m", "src.main"]
+CMD ["/app/entrypoint.sh"]

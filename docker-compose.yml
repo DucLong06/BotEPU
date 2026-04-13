@@ -3,6 +3,8 @@ services:
     build: .
     container_name: botepu
     restart: unless-stopped
+    mem_limit: 512m
+    mem_reservation: 256m
     env_file: .env
     volumes:
       - bot-data:/app/data
